@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900" role="img" aria-label="Placeholder image: Guru portrait — authentic Nangli Tirath photograph pending">
+  <rect width="720" height="900" fill="#F1E9E0"/>
+  <g fill="none" stroke="#B68A45" stroke-width="2" opacity="0.5">
+    <path d="M 180 660 L 180 420 A 180 180 0 0 1 540 420 L 540 660 Z"/>
+    <path d="M 198 660 L 198 420 A 162 162 0 0 1 522 420 L 522 660" opacity="0.6"/>
+  </g>
+  <g fill="#38271F" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="360" y="442" font-size="32.4" font-weight="600">Guru portrait</text>
+    <text x="360" y="482.4" font-size="21.599999999999998" fill="#8B7A6D" font-family="Arial, Helvetica, sans-serif">Authentic portrait pending</text>
+  </g>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif">
+    <rect x="57.60000000000002" y="816" width="604.8" height="44" rx="22" fill="#C95B2B" opacity="0.12"/>
+    <text x="360" y="844" font-size="18.72" fill="#A83E20" font-weight="600" letter-spacing="1.5">PLACEHOLDER — AUTHENTIC PHOTOGRAPH PENDING</text>
+  </g>
+</svg>

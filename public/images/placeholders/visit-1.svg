@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="740" viewBox="0 0 1100 740" role="img" aria-label="Placeholder image: Nangli Tirath — authentic Nangli Tirath photograph pending">
+  <rect width="1100" height="740" fill="#F1E9E0"/>
+  <g fill="none" stroke="#B68A45" stroke-width="2" opacity="0.5">
+    <path d="M 370 555 L 370 365 A 180 180 0 0 1 730 365 L 730 555 Z"/>
+    <path d="M 388 555 L 388 365 A 162 162 0 0 1 712 365 L 712 555" opacity="0.6"/>
+  </g>
+  <g fill="#38271F" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="550" y="362" font-size="33.3" font-weight="600">Nangli Tirath</text>
+    <text x="550" y="403.3" font-size="22.2" fill="#8B7A6D" font-family="Arial, Helvetica, sans-serif">Visitor photograph</text>
+  </g>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif">
+    <rect x="220" y="656" width="660" height="44" rx="22" fill="#C95B2B" opacity="0.12"/>
+    <text x="550" y="684" font-size="19.24" fill="#A83E20" font-weight="600" letter-spacing="1.5">PLACEHOLDER — AUTHENTIC PHOTOGRAPH PENDING</text>
+  </g>
+</svg>

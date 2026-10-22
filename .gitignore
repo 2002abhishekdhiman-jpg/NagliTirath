@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database instance (scripts/local-mysql.mjs)
+.local-mysql/
+.mysql-credentials.json
+
+# generated prisma client
+/src/generated/prisma/
+
+# uploaded media
+/storage/
+
+# playwright
+/test-results/
+/playwright-report/

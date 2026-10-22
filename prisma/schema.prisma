@@ -1,0 +1,645 @@
+// ============================================================
+//  Nangli Tirath — Prisma schema (MySQL)
+//  Source of truth: prisma/migrations (never db push in prod)
+// ============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────────────────────── enums ─────────────────────────────
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ContactStatus {
+  NEW
+  READ
+  REPLIED
+  SPAM
+}
+
+enum NavPosition {
+  HEADER
+  FOOTER
+}
+
+enum MediaKind {
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+}
+
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+  UPLOAD
+  EXTERNAL
+}
+
+// ───────────────────────── auth & RBAC ──────────────────────────
+
+model User {
+  id                 String     @id @default(cuid())
+  email              String     @unique
+  name               String
+  passwordHash       String
+  status             UserStatus @default(ACTIVE)
+  mustChangePassword Boolean    @default(false)
+  failedLoginCount   Int        @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  deletedAt          DateTime?
+
+  roles           UserRole[]
+  sessions        Session[]
+  resetTokens     PasswordResetToken[]
+  auditLogs       AuditLog[]
+  revisions       PageRevision[]
+  uploadedMedia   MediaAsset[]         @relation("MediaUploadedBy")
+  settingsManaged SiteSetting[]        @relation("SettingUpdatedBy")
+
+  @@index([status, deletedAt])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  key         String @unique
+  group       String
+  description String?
+
+  roles RolePermission[]
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  csrfToken    String
+  userAgent    String?
+  ip           String?
+  expiresAt    DateTime
+  lastSeenAt   DateTime  @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ─────────────────────────── content ────────────────────────────
+
+model Page {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  description   String?
+  body          String @db.LongText
+  template      String        @default("standard")
+  status        ContentStatus @default(DRAFT)
+  publishedAt   DateTime?
+  sortOrder     Int           @default(0)
+  showInSitemap Boolean       @default(true)
+  seoTitle      String?
+  seoDescription String?
+  seoImage      String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  revisions PageRevision[]
+
+  @@index([status, deletedAt])
+  @@index([status, sortOrder])
+}
+
+model PageRevision {
+  id        String   @id @default(cuid())
+  pageId    String
+  title     String
+  body      String @db.LongText
+  editorId  String?
+  createdAt DateTime @default(now())
+
+  page   Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  editor User?    @relation(fields: [editorId], references: [id], onDelete: SetNull)
+
+  @@index([pageId, createdAt])
+}
+
+model NavigationItem {
+  id         String      @id @default(cuid())
+  label      String
+  href       String
+  position   NavPosition @default(HEADER)
+  parentLabel String?
+  sortOrder  Int         @default(0)
+  visible    Boolean     @default(true)
+  locale     String      @default("en")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([position, sortOrder])
+}
+
+model TimelineEntry {
+  id            String        @id @default(cuid())
+  key           String        @unique
+  /// Verified date label exactly as sourced (e.g. "1 February 1884").
+  /// Never invent values — leave yearLabel empty is not allowed; use verified text.
+  dateLabel     String
+  title         String
+  description   String?
+  mediaUrl      String?
+  source        String?
+  relatedGuruId String?
+  sortOrder     Int           @default(0)
+  status        ContentStatus @default(DRAFT)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  relatedGuru Guru? @relation(fields: [relatedGuruId], references: [id], onDelete: SetNull)
+
+  @@index([status, sortOrder])
+}
+
+model Guru {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  title        String?
+  portraitUrl  String?
+  shortBio     String?
+  biography    String? @db.LongText
+  /// Verified historical period as sourced text (no fabricated dates).
+  periodLabel  String?
+  isFeatured   Boolean       @default(false)
+  sortOrder    Int           @default(0)
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  seoTitle     String?
+  seoDescription String?
+  seoImage     String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  teachings       Teaching[]
+  timelineEntries TimelineEntry[]
+
+  @@index([status, deletedAt])
+  @@index([status, isFeatured])
+}
+
+model Ashram {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  name           String
+  location       String?
+  address        String?
+  description    String? @db.LongText
+  visitingInfo   String? @db.LongText
+  mapUrl         String?
+  latitude       Float?
+  longitude      Float?
+  coverUrl       String?
+  directionsText String?
+  sortOrder      Int           @default(0)
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  seoImage       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  @@index([status, deletedAt])
+}
+
+model Teaching {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  summary        String?
+  body           String @db.LongText
+  language       String        @default("en")
+  guruId         String?
+  sourceNote     String?
+  isFeatured     Boolean       @default(false)
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  seoImage       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  guru Guru? @relation(fields: [guruId], references: [id], onDelete: SetNull)
+
+  @@index([status, deletedAt])
+  @@index([guruId])
+}
+
+model ArticleCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  articles Article[]
+}
+
+model ArticleTag {
+  id   String @id @default(cuid())
+  slug String @unique
+  name String
+
+  articles Article[]
+}
+
+model Article {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  excerpt        String?
+  body           String @db.LongText
+  authorName     String?
+  coverUrl       String?
+  readingMinutes Int?
+  categoryId     String?
+  language       String        @default("en")
+  legacyUrl      String?
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  seoImage       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  category ArticleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags     ArticleTag[]
+
+  @@index([status, deletedAt, publishedAt])
+  @@index([categoryId])
+}
+
+model BookCategory {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books Book[]
+}
+
+model Book {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
+  authorAttributed String?
+  language        String        @default("en")
+  publishedYear   Int?
+  pageCount       Int?
+  description     String? @db.LongText
+  coverUrl        String?
+  fileUrl         String?
+  filePagesNote   String?
+  categoryId      String?
+  readOnline      Boolean       @default(true)
+  downloadAllowed Boolean       @default(false)
+  isFeatured      Boolean       @default(false)
+  sortOrder       Int           @default(0)
+  status          ContentStatus @default(DRAFT)
+  publishedAt     DateTime?
+  seoTitle        String?
+  seoDescription  String?
+  seoImage        String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  category BookCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([status, deletedAt])
+  @@index([language])
+  @@index([categoryId])
+}
+
+model Event {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  title            String
+  shortDescription String?
+  description      String? @db.LongText
+  startsAt         DateTime
+  endsAt           DateTime
+  timeZone         String        @default("Asia/Kolkata")
+  location         String?
+  coverUrl         String?
+  registrationUrl  String?
+  calendarExport   Boolean       @default(true)
+  status           EventStatus   @default(DRAFT)
+  cancelledNote    String?
+  seoTitle         String?
+  seoDescription   String?
+  seoImage         String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  @@index([status, startsAt])
+  @@index([status, deletedAt])
+}
+
+// ──────────────────────────── media ─────────────────────────────
+
+model MediaAsset {
+  id           String    @id @default(cuid())
+  /// Storage key / relative path (never a raw filesystem path from the client).
+  key          String    @unique
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  kind         MediaKind
+  width        Int?
+  height       Int?
+  durationSeconds Int?
+  alt          String?
+  caption      String?
+  isPublic     Boolean   @default(true)
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  uploadedBy User?          @relation("MediaUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  audioTracks AudioTrack[]  @relation("AudioFile")
+  audioThumbs AudioTrack[]  @relation("AudioThumb")
+  videos      Video[]
+  albumCovers GalleryAlbum[]
+  galleryPics GalleryImage[]
+
+  @@index([kind, deletedAt])
+  @@index([createdAt])
+}
+
+model AudioTrack {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
+  description     String?
+  category        String?
+  mediaAssetId    String
+  thumbnailMediaId String?
+  thumbnailUrl    String?
+  durationSeconds Int?
+  trackNumber     Int?
+  status          ContentStatus @default(DRAFT)
+  publishedAt     DateTime?
+  isFeatured      Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  mediaAsset   MediaAsset  @relation("AudioFile", fields: [mediaAssetId], references: [id])
+  thumbAsset   MediaAsset? @relation("AudioThumb", fields: [thumbnailMediaId], references: [id], onDelete: SetNull)
+
+  @@index([status, deletedAt])
+}
+
+model Video {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
+  description     String?
+  category        String?
+  provider        VideoProvider @default(YOUTUBE)
+  /// External URL (YouTube/Vimeo) — required when provider != UPLOAD.
+  url             String?
+  /// Managed upload — required when provider = UPLOAD.
+  mediaAssetId    String?
+  thumbnailUrl    String?
+  durationSeconds Int?
+  status          ContentStatus @default(DRAFT)
+  publishedAt     DateTime?
+  isFeatured      Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  mediaAsset MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+
+  @@index([status, deletedAt])
+  @@index([provider])
+}
+
+model GalleryAlbum {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  title        String
+  description  String?
+  coverMediaId String?
+  isFeatured   Boolean       @default(false)
+  sortOrder    Int           @default(0)
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  coverMedia MediaAsset?   @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  images     GalleryImage[]
+
+  @@index([status, deletedAt])
+}
+
+model GalleryImage {
+  id           String   @id @default(cuid())
+  albumId      String
+  mediaAssetId String
+  caption      String?
+  alt          String    @default("")
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  album      GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset   @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@index([albumId, sortOrder])
+}
+
+// ─────────────────────── site & operations ──────────────────────
+
+model Announcement {
+  id        String    @id @default(cuid())
+  message   String
+  linkHref  String?
+  linkLabel String?
+  startsAt  DateTime?
+  endsAt    DateTime?
+  active    Boolean   @default(false)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+model SiteSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  group       String   @default("general")
+  isPublic    Boolean  @default(false)
+  description String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  updatedBy User? @relation("SettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model ContactSubmission {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  consent   Boolean       @default(false)
+  status    ContactStatus @default(NEW)
+  ip        String?
+  userAgent String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  hitCount   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  actorEmail   String?
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([resourceType, resourceId])
+}
+
+model Translation {
+  id            String   @id @default(cuid())
+  entityType    String
+  entityId      String
+  locale        String
+  title         String?
+  summary       String?
+  body          String? @db.LongText
+  seoTitle      String?
+  seoDescription String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([entityType, entityId, locale])
+  @@index([locale])
+}

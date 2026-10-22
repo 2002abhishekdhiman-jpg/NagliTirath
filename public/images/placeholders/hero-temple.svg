@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1120" viewBox="0 0 900 1120" role="img" aria-label="Placeholder image: Temple / Ashram — authentic Nangli Tirath photograph pending">
+  <rect width="900" height="1120" fill="#F1E9E0"/>
+  <g fill="none" stroke="#B68A45" stroke-width="2" opacity="0.5">
+    <path d="M 270 770 L 270 530 A 180 180 0 0 1 630 530 L 630 770 Z"/>
+    <path d="M 288 770 L 288 530 A 162 162 0 0 1 612 530 L 612 770" opacity="0.6"/>
+  </g>
+  <g fill="#38271F" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="450" y="552" font-size="40.5" font-weight="600">Temple / Ashram</text>
+    <text x="450" y="600.5" font-size="27" fill="#8B7A6D" font-family="Arial, Helvetica, sans-serif">Hero photograph</text>
+  </g>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif">
+    <rect x="120" y="1036" width="660" height="44" rx="22" fill="#C95B2B" opacity="0.12"/>
+    <text x="450" y="1064" font-size="23.4" fill="#A83E20" font-weight="600" letter-spacing="1.5">PLACEHOLDER — AUTHENTIC PHOTOGRAPH PENDING</text>
+  </g>
+</svg>

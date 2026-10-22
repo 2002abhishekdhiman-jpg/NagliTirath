@@ -1,26 +1,233 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================
+   Nangli Tirath design tokens
+   Warm ivory / terracotta / antique-gold heritage palette.
+   ============================================================ */
+
+@theme {
+  --color-ivory: #f7f2ec;
+  --color-cream: #f1e9e0;
+  --color-saffron: #c95b2b;
+  --color-terracotta: #a83e20;
+  --color-gold: #b68a45;
+  --color-brown: #38271f;
+  --color-brown-700: #4a362c;
+  --color-taupe: #8b7a6d;
+  --color-sand: #e7dbcc;
+
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-devanagari: var(--font-tiro), "Noto Sans Devanagari", serif;
+
+  --shadow-heritage: 0 1px 2px rgb(56 39 31 / 0.06), 0 12px 32px -12px rgb(56 39 31 / 0.18);
+  --shadow-heritage-lg: 0 2px 4px rgb(56 39 31 / 0.08), 0 32px 64px -24px rgb(56 39 31 / 0.25);
+
+  --ease-heritage: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background-color: var(--color-ivory);
+    color: var(--color-brown);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
+    color: var(--color-brown);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-saffron);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Visible focus for dark surfaces (footer, terracotta panels) */
+  .on-dark :focus-visible {
+    outline-color: var(--color-gold);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Small-caps eyebrow label above section headings */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-saffron);
+  }
+
+  /* Temple-arch image mask (softly rounded, organic) */
+  .arch-mask {
+    border-radius: 48% 48% 1.5rem 1.5rem / 32% 32% 1.5rem 1.5rem;
+    overflow: hidden;
+  }
+
+  .rounded-organic {
+    border-radius: 2.5rem 2.5rem 3rem 0.5rem;
+  }
+
+  /* Gold hairline ornament used between sections */
+  .ornament-rule {
+    position: relative;
+    border: 0;
+    height: 1px;
+    background: color-mix(in srgb, var(--color-gold) 45%, transparent);
+  }
+  .ornament-rule::after {
+    content: "◆";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    font-size: 0.55rem;
+    color: var(--color-gold);
+    background: var(--color-ivory);
+    padding: 0 0.75rem;
+  }
+
+  /* Rich-text body for articles / teachings / pages (server-rendered HTML) */
+  .prose-heritage {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--color-brown-700);
+  }
+  .prose-heritage > * + * {
+    margin-top: 1.1em;
+  }
+  .prose-heritage h2 {
+    font-size: 1.65rem;
+    margin-top: 2.2em;
+    color: var(--color-brown);
+  }
+  .prose-heritage h3 {
+    font-size: 1.3rem;
+    margin-top: 1.8em;
+    color: var(--color-brown);
+  }
+  .prose-heritage a {
+    color: var(--color-terracotta);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
+  }
+  .prose-heritage a:hover {
+    color: var(--color-saffron);
+  }
+  .prose-heritage ul,
+  .prose-heritage ol {
+    padding-left: 1.4em;
+  }
+  .prose-heritage ul {
+    list-style: disc;
+  }
+  .prose-heritage ol {
+    list-style: decimal;
+  }
+  .prose-heritage li + li {
+    margin-top: 0.45em;
+  }
+  .prose-heritage blockquote {
+    border-left: 3px solid var(--color-gold);
+    padding: 0.4em 0 0.4em 1.2em;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-style: italic;
+    color: var(--color-brown);
+  }
+  .prose-heritage img {
+    border-radius: 1rem;
+    margin-block: 1.5em;
+    max-width: 100%;
+    height: auto;
+  }
+  .prose-heritage figure figcaption {
+    font-size: 0.85rem;
+    color: var(--color-taupe);
+    text-align: center;
+    margin-top: 0.5em;
+  }
+  .prose-heritage table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    display: block;
+    overflow-x: auto;
+  }
+  .prose-heritage th,
+  .prose-heritage td {
+    border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+    padding: 0.55em 0.8em;
+    text-align: left;
+  }
+  .prose-heritage th {
+    background: var(--color-cream);
+    font-weight: 600;
+  }
+  .prose-heritage hr {
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+    margin-block: 2em;
+  }
+  .prose-heritage[data-lang="hi"] {
+    font-family: var(--font-devanagari);
+    line-height: 1.9;
+  }
+
+  /* Devanagari text helper */
+  .lang-hi {
+    font-family: var(--font-devanagari);
+    line-height: 1.9;
+  }
+
+  /* Subtle heritage pattern (arches) used behind hero / footer */
+  .pattern-arches {
+    background-image: radial-gradient(
+      circle at 50% 100%,
+      transparent 24%,
+      color-mix(in srgb, var(--color-gold) 22%, transparent) 25%,
+      transparent 26%
+    );
+    background-size: 56px 56px;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
